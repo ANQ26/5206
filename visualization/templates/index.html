@@ -1,0 +1,836 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>联邦学习情感分析系统 - 可视化监控</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1800px;
+            margin: 0 auto;
+        }
+        
+        .header {
+            text-align: center;
+            color: white;
+            margin-bottom: 30px;
+        }
+        
+        .header h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+        
+        .header p {
+            font-size: 1.1rem;
+            opacity: 0.9;
+        }
+        
+        .dashboard {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+        
+        .card {
+            background: white;
+            border-radius: 15px;
+            padding: 25px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+        
+        .card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 15px 40px rgba(0,0,0,0.3);
+        }
+        
+        .card h3 {
+            color: #333;
+            margin-bottom: 15px;
+            font-size: 1.1rem;
+            border-bottom: 2px solid #667eea;
+            padding-bottom: 10px;
+        }
+        
+        .stat-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px 0;
+            border-bottom: 1px solid #eee;
+        }
+        
+        .stat-item:last-child {
+            border-bottom: none;
+        }
+        
+        .stat-label {
+            color: #666;
+            font-size: 0.9rem;
+        }
+        
+        .stat-value {
+            font-weight: bold;
+            color: #333;
+            font-size: 1.1rem;
+        }
+        
+        .stat-value.success {
+            color: #27ae60;
+        }
+        
+        .stat-value.warning {
+            color: #f39c12;
+        }
+        
+        .stat-value.danger {
+            color: #e74c3c;
+        }
+        
+        .charts-container {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(500px, 1fr));
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+        
+        .chart-card {
+            background: white;
+            border-radius: 15px;
+            padding: 25px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        }
+        
+        .chart-card h3 {
+            color: #333;
+            margin-bottom: 20px;
+            font-size: 1.2rem;
+            border-bottom: 2px solid #764ba2;
+            padding-bottom: 10px;
+        }
+        
+        .chart-wrapper {
+            position: relative;
+            height: 300px;
+        }
+        
+        .clients-list {
+            max-height: 400px;
+            overflow-y: auto;
+        }
+        
+        .client-item {
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 15px;
+            margin-bottom: 10px;
+            border-left: 4px solid #667eea;
+        }
+        
+        .client-item.inactive {
+            border-left-color: #95a5a6;
+            opacity: 0.7;
+        }
+        
+        .client-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+        
+        .client-id {
+            font-weight: bold;
+            color: #333;
+            font-family: monospace;
+            font-size: 0.85rem;
+        }
+        
+        .client-status {
+            padding: 3px 10px;
+            border-radius: 20px;
+            font-size: 0.75rem;
+            font-weight: bold;
+        }
+        
+        .client-status.active {
+            background: #27ae60;
+            color: white;
+        }
+        
+        .client-status.inactive {
+            background: #95a5a6;
+            color: white;
+        }
+        
+        .client-stats {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 10px;
+            font-size: 0.85rem;
+        }
+        
+        .client-stat {
+            display: flex;
+            justify-content: space-between;
+        }
+        
+        .privacy-bar {
+            width: 100%;
+            height: 8px;
+            background: #ecf0f1;
+            border-radius: 4px;
+            margin-top: 5px;
+            overflow: hidden;
+        }
+        
+        .privacy-used {
+            height: 100%;
+            background: linear-gradient(90deg, #27ae60, #f39c12, #e74c3c);
+            transition: width 0.5s ease;
+        }
+        
+        .controls {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        
+        .btn {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 8px;
+            font-size: 0.95rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+        
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(102, 126, 234, 0.4);
+        }
+        
+        .btn-success {
+            background: #27ae60;
+            color: white;
+        }
+        
+        .btn-success:hover {
+            background: #219a52;
+        }
+        
+        .btn-danger {
+            background: #e74c3c;
+            color: white;
+        }
+        
+        .btn-danger:hover {
+            background: #c0392b;
+        }
+        
+        .refresh-info {
+            text-align: center;
+            color: white;
+            margin-top: 20px;
+            font-size: 0.9rem;
+            opacity: 0.8;
+        }
+        
+        .loading {
+            text-align: center;
+            padding: 40px;
+            color: #666;
+        }
+        
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 20px;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        .status-badge {
+            display: inline-block;
+            padding: 5px 12px;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            font-weight: bold;
+        }
+        
+        .status-badge.running {
+            background: #d4edda;
+            color: #155724;
+        }
+        
+        .status-badge.stopped {
+            background: #f8d7da;
+            color: #721c24;
+        }
+        
+        @media (max-width: 768px) {
+            .charts-container {
+                grid-template-columns: 1fr;
+            }
+            
+            .dashboard {
+                grid-template-columns: 1fr;
+            }
+            
+            .header h1 {
+                font-size: 1.8rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>联邦学习情感分析系统</h1>
+            <p>分布式训练监控 · 差分隐私保护 · 知识蒸馏压缩</p>
+        </div>
+        
+        <div class="dashboard">
+            <div class="card">
+                <h3>服务器状态</h3>
+                <div id="server-status" class="loading">
+                    <div class="spinner"></div>
+                    <p>加载中...</p>
+                </div>
+            </div>
+            
+            <div class="card">
+                <h3>隐私预算状态</h3>
+                <div id="privacy-status" class="loading">
+                    <div class="spinner"></div>
+                    <p>加载中...</p>
+                </div>
+            </div>
+            
+            <div class="card">
+                <h3>聚合质量</h3>
+                <div id="aggregation-status" class="loading">
+                    <div class="spinner"></div>
+                    <p>加载中...</p>
+                </div>
+            </div>
+            
+            <div class="card">
+                <h3>控制面板</h3>
+                <div class="controls">
+                    <button class="btn btn-primary" onclick="refreshData()">手动刷新</button>
+                    <button class="btn btn-success" onclick="toggleAutoRefresh()" id="auto-refresh-btn">开启自动刷新</button>
+                    <button class="btn btn-danger" onclick="resetServer()">重置服务器</button>
+                </div>
+            </div>
+        </div>
+        
+        <div class="charts-container">
+            <div class="chart-card">
+                <h3>模型准确率趋势</h3>
+                <div class="chart-wrapper">
+                    <canvas id="accuracyChart"></canvas>
+                </div>
+            </div>
+            
+            <div class="chart-card">
+                <h3>隐私预算消耗</h3>
+                <div class="chart-wrapper">
+                    <canvas id="privacyChart"></canvas>
+                </div>
+            </div>
+            
+            <div class="chart-card">
+                <h3>模型更新相似度</h3>
+                <div class="chart-wrapper">
+                    <canvas id="similarityChart"></canvas>
+                </div>
+            </div>
+            
+            <div class="chart-card">
+                <h3>客户端隐私预算分布</h3>
+                <div class="chart-wrapper">
+                    <canvas id="budgetChart"></canvas>
+                </div>
+            </div>
+        </div>
+        
+        <div class="card">
+            <h3>客户端列表</h3>
+            <div id="clients-list" class="clients-list loading">
+                <div class="spinner"></div>
+                <p>加载中...</p>
+            </div>
+        </div>
+        
+        <div class="refresh-info">
+            <p>数据刷新间隔: <span id="refresh-interval">手动</span> | 最后更新: <span id="last-update">--</span></p>
+        </div>
+    </div>
+
+    <script>
+        let accuracyChart, privacyChart, similarityChart, budgetChart;
+        let autoRefreshInterval = null;
+        const REFRESH_INTERVAL = 5000;
+        
+        function initCharts() {
+            const chartOptions = {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        position: 'top',
+                    }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true
+                    }
+                }
+            };
+            
+            accuracyChart = new Chart(document.getElementById('accuracyChart'), {
+                type: 'line',
+                data: {
+                    labels: [],
+                    datasets: [{
+                        label: '平均准确率',
+                        data: [],
+                        borderColor: '#667eea',
+                        backgroundColor: 'rgba(102, 126, 234, 0.1)',
+                        fill: true,
+                        tension: 0.4
+                    }]
+                },
+                options: {
+                    ...chartOptions,
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            max: 1,
+                            ticks: {
+                                callback: function(value) {
+                                    return (value * 100).toFixed(0) + '%';
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+            
+            privacyChart = new Chart(document.getElementById('privacyChart'), {
+                type: 'line',
+                data: {
+                    labels: [],
+                    datasets: []
+                },
+                options: chartOptions
+            });
+            
+            similarityChart = new Chart(document.getElementById('similarityChart'), {
+                type: 'line',
+                data: {
+                    labels: [],
+                    datasets: [{
+                        label: '更新相似度',
+                        data: [],
+                        borderColor: '#27ae60',
+                        backgroundColor: 'rgba(39, 174, 96, 0.1)',
+                        fill: true,
+                        tension: 0.4
+                    }]
+                },
+                options: {
+                    ...chartOptions,
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            max: 1
+                        }
+                    }
+                }
+            });
+            
+            budgetChart = new Chart(document.getElementById('budgetChart'), {
+                type: 'bar',
+                data: {
+                    labels: [],
+                    datasets: [
+                        {
+                            label: '已使用 ε',
+                            data: [],
+                            backgroundColor: '#e74c3c'
+                        },
+                        {
+                            label: '剩余 ε',
+                            data: [],
+                            backgroundColor: '#27ae60'
+                        }
+                    ]
+                },
+                options: {
+                    ...chartOptions,
+                    scales: {
+                        x: {
+                            stacked: true,
+                        },
+                        y: {
+                            stacked: true,
+                            beginAtZero: true
+                        }
+                    }
+                }
+            });
+        }
+        
+        async function fetchData(endpoint) {
+            try {
+                const response = await fetch(endpoint);
+                return await response.json();
+            } catch (error) {
+                console.error('Fetch error:', error);
+                return null;
+            }
+        }
+        
+        async function updateServerStatus() {
+            const data = await fetchData('/api/dashboard/overview');
+            const container = document.getElementById('server-status');
+            
+            if (!data || !data.success) {
+                container.innerHTML = '<p style="color: #e74c3c;">无法连接到服务器</p>';
+                return;
+            }
+            
+            const overview = data.overview;
+            const serverStatus = overview.server_status;
+            
+            const statusClass = serverStatus.is_running ? 'running' : 'stopped';
+            const statusText = serverStatus.is_running ? '运行中' : '已停止';
+            
+            container.innerHTML = `
+                <div class="stat-item">
+                    <span class="stat-label">运行状态</span>
+                    <span class="status-badge ${statusClass}">${statusText}</span>
+                </div>
+                <div class="stat-item">
+                    <span class="stat-label">当前轮次</span>
+                    <span class="stat-value">${serverStatus.current_round}</span>
+                </div>
+                <div class="stat-item">
+                    <span class="stat-label">客户端数量</span>
+                    <span class="stat-value">${serverStatus.num_clients} / ${serverStatus.min_clients_required}</span>
+                </div>
+                <div class="stat-item">
+                    <span class="stat-label">聚合策略</span>
+                    <span class="stat-value">${serverStatus.aggregation_strategy}</span>
+                </div>
+            `;
+        }
+        
+        async function updatePrivacyStatus() {
+            const data = await fetchData('/api/dashboard/overview');
+            const container = document.getElementById('privacy-status');
+            
+            if (!data || !data.success) {
+                container.innerHTML = '<p style="color: #e74c3c;">无法获取隐私数据</p>';
+                return;
+            }
+            
+            const privacyStatus = data.overview.privacy_status;
+            
+            container.innerHTML = `
+                <div class="stat-item">
+                    <span class="stat-label">客户端总数</span>
+                    <span class="stat-value">${privacyStatus.total_clients}</span>
+                </div>
+                <div class="stat-item">
+                    <span class="stat-label">平均已使用 ε</span>
+                    <span class="stat-value ${privacyStatus.average_used_epsilon > 0.7 ? 'warning' : 'success'}">
+                        ${privacyStatus.average_used_epsilon.toFixed(4)}
+                    </span>
+                </div>
+            `;
+        }
+        
+        async function updateAggregationStatus() {
+            const data = await fetchData('/api/dashboard/overview');
+            const container = document.getElementById('aggregation-status');
+            
+            if (!data || !data.success) {
+                container.innerHTML = '<p style="color: #e74c3c;">无法获取聚合数据</p>';
+                return;
+            }
+            
+            const aggStatus = data.overview.aggregation_status;
+            
+            const similarity = aggStatus.update_similarity || 0;
+            const simClass = similarity > 0.8 ? 'success' : (similarity > 0.5 ? 'warning' : 'danger');
+            
+            container.innerHTML = `
+                <div class="stat-item">
+                    <span class="stat-label">聚合状态</span>
+                    <span class="stat-value">${aggStatus.status === 'no_aggregations' ? '等待聚合' : '已聚合'}</span>
+                </div>
+                <div class="stat-item">
+                    <span class="stat-label">更新相似度</span>
+                    <span class="stat-value ${simClass}">${(similarity * 100).toFixed(1)}%</span>
+                </div>
+                <div class="stat-item">
+                    <span class="stat-label">聚合次数</span>
+                    <span class="stat-value">${aggStatus.total_aggregations || 0}</span>
+                </div>
+            `;
+        }
+        
+        async function updateAccuracyChart() {
+            const data = await fetchData('/api/dashboard/charts/accuracy');
+            
+            if (!data || !data.success) return;
+            
+            const chartData = data.data;
+            
+            accuracyChart.data.labels = chartData.rounds.map(r => `Round ${r + 1}`);
+            accuracyChart.data.datasets[0].data = chartData.average_accuracy;
+            
+            const colors = ['#667eea', '#764ba2', '#27ae60', '#f39c12', '#e74c3c', '#3498db'];
+            let colorIndex = 1;
+            
+            for (const [clientId, accuracies] of Object.entries(chartData.client_accuracies)) {
+                let existingDataset = accuracyChart.data.datasets.find(d => d.label === clientId);
+                if (!existingDataset) {
+                    existingDataset = {
+                        label: clientId.substring(0, 8) + '...',
+                        data: [],
+                        borderColor: colors[colorIndex % colors.length],
+                        backgroundColor: 'transparent',
+                        borderDash: [5, 5],
+                        tension: 0.4
+                    };
+                    colorIndex++;
+                    accuracyChart.data.datasets.push(existingDataset);
+                }
+                existingDataset.data = accuracies;
+            }
+            
+            accuracyChart.update();
+        }
+        
+        async function updatePrivacyChart() {
+            const data = await fetchData('/api/dashboard/charts/privacy');
+            
+            if (!data || !data.success) return;
+            
+            const chartData = data.data;
+            
+            privacyChart.data.labels = chartData.rounds.map(r => `Round ${r + 1}`);
+            
+            const colors = ['#e74c3c', '#f39c12', '#3498db', '#9b59b6', '#1abc9c'];
+            let colorIndex = 0;
+            
+            privacyChart.data.datasets = [];
+            
+            for (const [clientId, epsilonUsed] of Object.entries(chartData.client_epsilon_used)) {
+                privacyChart.data.datasets.push({
+                    label: clientId.substring(0, 8) + '...',
+                    data: epsilonUsed,
+                    borderColor: colors[colorIndex % colors.length],
+                    backgroundColor: 'transparent',
+                    tension: 0.4
+                });
+                colorIndex++;
+            }
+            
+            privacyChart.update();
+        }
+        
+        async function updateSimilarityChart() {
+            const data = await fetchData('/api/dashboard/charts/aggregation');
+            
+            if (!data || !data.success) return;
+            
+            const chartData = data.data;
+            
+            similarityChart.data.labels = chartData.similarity_history.map((_, i) => `Agg ${i + 1}`);
+            similarityChart.data.datasets[0].data = chartData.similarity_history;
+            similarityChart.update();
+        }
+        
+        async function updateBudgetChart() {
+            const data = await fetchData('/api/dashboard/charts/privacy');
+            
+            if (!data || !data.success) return;
+            
+            const chartData = data.data;
+            const remainingEpsilon = chartData.remaining_epsilon;
+            
+            const labels = [];
+            const usedData = [];
+            const remainingData = [];
+            
+            for (const [clientId, budget] of Object.entries(remainingEpsilon)) {
+                labels.push(clientId.substring(0, 12));
+                usedData.push(budget.used);
+                remainingData.push(budget.remaining);
+            }
+            
+            budgetChart.data.labels = labels;
+            budgetChart.data.datasets[0].data = usedData;
+            budgetChart.data.datasets[1].data = remainingData;
+            budgetChart.update();
+        }
+        
+        async function updateClientsList() {
+            const data = await fetchData('/api/dashboard/clients');
+            const container = document.getElementById('clients-list');
+            
+            if (!data || !data.success) {
+                container.innerHTML = '<p style="color: #e74c3c;">无法获取客户端列表</p>';
+                return;
+            }
+            
+            const clients = data.clients;
+            
+            if (Object.keys(clients).length === 0) {
+                container.innerHTML = '<p style="color: #95a5a6; text-align: center; padding: 20px;">暂无客户端连接</p>';
+                return;
+            }
+            
+            let html = '';
+            for (const [clientId, clientData] of Object.entries(clients)) {
+                const info = clientData.info || {};
+                const privacy = clientData.privacy_budget || {};
+                
+                const isActive = clientData.last_update;
+                const statusClass = isActive ? 'active' : 'inactive';
+                
+                let usedPercent = 0;
+                if (privacy.initial && privacy.initial > 0) {
+                    usedPercent = (privacy.used / privacy.initial) * 100;
+                }
+                
+                const privacyClass = usedPercent > 80 ? 'danger' : (usedPercent > 50 ? 'warning' : 'success');
+                
+                html += `
+                    <div class="client-item ${!isActive ? 'inactive' : ''}">
+                        <div class="client-header">
+                            <span class="client-id">${clientId}</span>
+                            <span class="client-status ${statusClass}">${isActive ? '活跃' : '等待'}</span>
+                        </div>
+                        <div class="client-stats">
+                            <div class="client-stat">
+                                <span>设备:</span>
+                                <span>${info.device || 'Unknown'}</span>
+                            </div>
+                            <div class="client-stat">
+                                <span>数据量:</span>
+                                <span>${info.data_size || 0}</span>
+                            </div>
+                            <div class="client-stat">
+                                <span>DP保护:</span>
+                                <span>${info.using_differential_privacy ? '开启' : '关闭'}</span>
+                            </div>
+                            <div class="client-stat">
+                                <span>知识蒸馏:</span>
+                                <span>${info.using_knowledge_distillation ? '开启' : '关闭'}</span>
+                            </div>
+                        </div>
+                        ${privacy.initial ? `
+                        <div style="margin-top: 10px;">
+                            <div style="display: flex; justify-content: space-between; font-size: 0.85rem; margin-bottom: 5px;">
+                                <span>隐私预算 ε</span>
+                                <span class="stat-value ${privacyClass}">${privacy.used.toFixed(4)} / ${privacy.initial.toFixed(4)}</span>
+                            </div>
+                            <div class="privacy-bar">
+                                <div class="privacy-used" style="width: ${Math.min(usedPercent, 100)}%"></div>
+                            </div>
+                        </div>
+                        ` : ''}
+                    </div>
+                `;
+            }
+            
+            container.innerHTML = html;
+        }
+        
+        async function refreshData() {
+            await Promise.all([
+                updateServerStatus(),
+                updatePrivacyStatus(),
+                updateAggregationStatus(),
+                updateAccuracyChart(),
+                updatePrivacyChart(),
+                updateSimilarityChart(),
+                updateBudgetChart(),
+                updateClientsList()
+            ]);
+            
+            document.getElementById('last-update').textContent = new Date().toLocaleTimeString();
+        }
+        
+        function toggleAutoRefresh() {
+            const btn = document.getElementById('auto-refresh-btn');
+            const intervalText = document.getElementById('refresh-interval');
+            
+            if (autoRefreshInterval) {
+                clearInterval(autoRefreshInterval);
+                autoRefreshInterval = null;
+                btn.textContent = '开启自动刷新';
+                btn.className = 'btn btn-success';
+                intervalText.textContent = '手动';
+            } else {
+                autoRefreshInterval = setInterval(refreshData, REFRESH_INTERVAL);
+                btn.textContent = '关闭自动刷新';
+                btn.className = 'btn btn-danger';
+                intervalText.textContent = `每 ${REFRESH_INTERVAL/1000} 秒`;
+            }
+        }
+        
+        async function resetServer() {
+            if (confirm('确定要重置服务器吗？这将清除所有客户端和训练数据。')) {
+                try {
+                    await fetch('/api/reset', { method: 'POST' });
+                    refreshData();
+                } catch (error) {
+                    console.error('Reset error:', error);
+                }
+            }
+        }
+        
+        document.addEventListener('DOMContentLoaded', function() {
+            initCharts();
+            refreshData();
+        });
+    </script>
+</body>
+</html>

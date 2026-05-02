@@ -1,0 +1,58 @@
+server:
+  host: "127.0.0.1"
+  port: 5000
+  max_rounds: 10
+  min_clients: 2
+  aggregation_strategy: "fedavg"
+
+model:
+  teacher:
+    type: "LSTM"
+    hidden_size: 256
+    num_layers: 2
+    dropout: 0.2
+    embedding_dim: 128
+    vocab_size: 10000
+    num_classes: 3
+  student:
+    type: "SmallLSTM"
+    hidden_size: 64
+    num_layers: 1
+    dropout: 0.1
+    embedding_dim: 64
+    vocab_size: 10000
+    num_classes: 3
+
+training:
+  local_epochs: 5
+  batch_size: 32
+  learning_rate: 0.001
+  max_seq_length: 128
+  temperature: 3.0
+  alpha: 0.7
+
+differential_privacy:
+  enabled: true
+  epsilon: 1.0
+  delta: 1e-5
+  max_grad_norm: 1.0
+  noise_multiplier: 1.1
+  adaptive_noise: true
+  min_noise_scale: 0.1
+  max_noise_scale: 2.0
+
+knowledge_distillation:
+  enabled: true
+  temperature: 3.0
+  alpha: 0.7
+  hard_label_weight: 0.3
+
+client:
+  num_clients: 5
+  data_split: "iid"
+  local_data_path: "./data"
+
+visualization:
+  update_interval: 2000
+  show_privacy_budget: true
+  show_aggregation_quality: true
